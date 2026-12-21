@@ -3,6 +3,7 @@ from functools import lru_cache
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -101,6 +102,17 @@ class Settings(BaseSettings):
     @property
     def is_production(self) -> bool:
         return self.environment == "production"
+
+    @model_validator(mode="after")
+    def _use_render_url(self):
+        """On Render, a leftover localhost PUBLIC_BASE_URL (copied from a laptop .env) is replaced with
+        the service's own https address, so the Telegram webhook and links still work."""
+        import os
+
+        render_url = os.environ.get("RENDER_EXTERNAL_URL", "")
+        if render_url.startswith("https://") and any(h in self.public_base_url for h in ("localhost", "127.0.0.1")):
+            self.public_base_url = render_url
+        return self
 
     @property
     def keep_awake_url(self) -> str | None:

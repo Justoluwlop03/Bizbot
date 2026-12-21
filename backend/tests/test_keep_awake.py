@@ -33,3 +33,11 @@ def test_health_answers_head_for_uptime_monitors():
     c = TestClient(app)
     assert c.get("/api/health").json()["ok"] is True
     assert c.head("/api/health").status_code == 200
+
+
+def test_render_url_replaces_localhost_public_url(monkeypatch):
+    monkeypatch.setenv("RENDER_EXTERNAL_URL", "https://bizbot-drtb.onrender.com")
+    assert _s().public_base_url == "https://bizbot-drtb.onrender.com"            # leftover localhost fixed
+    assert _s(public_base_url="https://api.shop.com").public_base_url == "https://api.shop.com"  # real value kept
+    monkeypatch.delenv("RENDER_EXTERNAL_URL")
+    assert _s().public_base_url == "http://localhost:8000"                       # laptop unchanged
