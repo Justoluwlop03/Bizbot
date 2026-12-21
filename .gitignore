@@ -1,0 +1,12 @@
+.env
+**/.env
+backend/.venv/
+backend/*.db
+backend/media/
+backend/backups/
+__pycache__/
+.pytest_cache/
+admin/node_modules/
+admin/.next/
+catalogues/
+backend/voice-models/

@@ -1,0 +1,21 @@
+# Backup keep-awake for a free Render backend (the backend also pings itself every 10 min).
+# Setup: GitHub repo → Settings → Secrets and variables → Actions → Variables → New variable
+#   BACKEND_URL = https://your-backend.onrender.com
+name: Keep backend awake
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"   # GitHub may run it a few minutes late; that's fine
+  workflow_dispatch: {}
+
+permissions: {}
+
+jobs:
+  ping:
+    if: ${{ vars.BACKEND_URL != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Ping health
+        run: |
+          curl -fsS --retry 3 --retry-delay 20 --max-time 90 "${{ vars.BACKEND_URL }}/api/health"

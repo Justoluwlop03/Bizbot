@@ -1,0 +1,108 @@
+@import "tailwindcss";
+
+/*
+ * Design system — quiet, neutral, precise.
+ *  - Neutral near-black surfaces, separated by hairline borders rather than glow or blur.
+ *  - One typeface (Inter) with tabular figures for money.
+ *  - "gold" is a restrained brand accent for small details (icons, links, chart lines).
+ *  - `bg-gold` is the primary fill (buttons, active states): a crisp off-white with dark text.
+ */
+@theme {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+
+  --color-ink-950: #09090b;
+  --color-ink-900: #111113;
+  --color-ink-800: #18181b;
+  --color-ink-700: #222226;
+
+  --color-gold-50: #faf6ec;
+  --color-gold-100: #f1e6cc;
+  --color-gold-200: #e3cd9c;
+  --color-gold-300: #d2b16f;
+  --color-gold-400: #bf9850;
+  --color-gold-500: #a37f3c;
+  --color-gold-600: #83652f;
+  --color-gold-700: #624b24;
+
+  --radius-xl: 0.625rem;
+  --radius-2xl: 0.75rem;
+  --radius-3xl: 0.875rem;
+
+  --animate-shimmer: shimmer 1.6s ease-in-out infinite;
+  --animate-pulse-ring: pulse-ring 2.4s cubic-bezier(0.2, 0.6, 0.35, 1) infinite;
+  --animate-float: none;
+  --animate-aurora: none;
+  --animate-spin-slow: none;
+
+  @keyframes shimmer {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
+  }
+  @keyframes pulse-ring {
+    0% { transform: scale(1); opacity: 0.5; }
+    100% { transform: scale(2); opacity: 0; }
+  }
+}
+
+:root {
+  color-scheme: dark;
+}
+
+html, body {
+  background: var(--color-ink-950);
+  color: #e4e4e7;
+}
+
+body {
+  font-family: var(--font-sans);
+  font-feature-settings: "cv11", "ss01";
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  text-rendering: optimizeLegibility;
+}
+
+h1, h2, h3 { letter-spacing: -0.015em; }
+
+::selection { background: rgb(210 177 111 / 0.3); color: #fff; }
+
+* { scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / 0.1) transparent; }
+*::-webkit-scrollbar { width: 8px; height: 8px; }
+*::-webkit-scrollbar-thumb { background: rgb(255 255 255 / 0.08); border-radius: 99px; }
+*::-webkit-scrollbar-thumb:hover { background: rgb(255 255 255 / 0.16); }
+
+/* Surface: a solid panel with a hairline border. */
+@utility glass {
+  background: var(--color-ink-900);
+  border: 1px solid rgb(255 255 255 / 0.07);
+}
+
+/* Accent text: solid, never gradient. */
+@utility text-gold {
+  color: var(--color-gold-300);
+}
+
+/* Primary fill. */
+@utility bg-gold {
+  background: #ededef;
+}
+
+/* Hover/focus emphasis for surfaces. */
+@utility gold-ring {
+  border-color: rgb(255 255 255 / 0.16);
+}
+
+@utility noise {
+  background-image: none;
+}
+
+input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(0.7); }
+
+.tabular { font-variant-numeric: tabular-nums; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
+}

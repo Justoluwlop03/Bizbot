@@ -1,0 +1,64 @@
+# Gold Seller AI — full stack: Postgres + API/bot + Next.js admin.
+#   cp .env.example .env   (fill it in)
+#   docker compose up -d --build
+#   (optional) docker compose exec api python -m scripts.seed --demo   adds a made-up demo shop for trying things out
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: goldseller
+      POSTGRES_USER: goldseller
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U goldseller -d goldseller"]
+      interval: 5s
+      retries: 10
+
+  api:
+    build: ./backend
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://goldseller:${POSTGRES_PASSWORD}@db:5432/goldseller
+      ENVIRONMENT: production
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - appdata:/data          # uploaded photos, voice notes, voice models, nightly backups
+    ports:
+      - "8000:8000"            # Telegram webhook → put HTTPS (Caddy/Nginx) in front
+
+  admin:
+    build:
+      context: ./admin
+      args:
+        BACKEND_URL: http://api:8000
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "3000:3000"
+
+  # Optional automatic HTTPS (Let's Encrypt). Point your domain's DNS at the
+  # server, set DOMAIN in .env, then:  docker compose --profile https up -d
+  caddy:
+    image: caddy:2-alpine
+    profiles: ["https"]
+    restart: unless-stopped
+    command: caddy reverse-proxy --from ${DOMAIN:-localhost} --to admin:3000
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - caddydata:/data
+    depends_on:
+      - admin
+
+volumes:
+  pgdata:
+  appdata:
+  caddydata:
