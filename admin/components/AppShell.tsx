@@ -6,7 +6,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import useSWR from "swr";
-import { api } from "@/lib/api";
+import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import CommandMenu from "./CommandMenu";
 import Logo from "./Logo";
@@ -19,7 +19,7 @@ const TAB_LABELS: Record<string, string> = { "/": "Home", "/rates": "Rates", "/c
 type DashLite = { cards: { pending_approvals: number }; rates_missing: string[] };
 
 export default function AppShell({ children }: { children: ReactNode }) {
-  const { status, user, isOwner, isLoading } = useAuth();
+  const { status, user, isOwner, isLoading, isValidating, error, mutate: retryAuth } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
   // The menu belongs to the page it was opened on, so navigating closes it.
@@ -35,7 +35,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
     else if (!status.user) router.replace("/login");
   }, [status, isLoading, router]);
 
-  if (!user) return <Splash />;
+  if (!user) return <Splash error={status ? undefined : error} retrying={isValidating} onRetry={() => retryAuth()} />;
 
   const badges = { approvals: dash?.cards.pending_approvals ?? 0, rates: dash?.rates_missing.length ? 1 : 0 };
   const groups = NAV.map((g) => ({ ...g, items: g.items.filter((i) => !i.ownerOnly || isOwner) })).filter((g) => g.items.length);
@@ -209,14 +209,35 @@ export default function AppShell({ children }: { children: ReactNode }) {
   );
 }
 
-function Splash() {
+function Splash({ error, retrying, onRetry }: { error?: unknown; retrying?: boolean; onRetry?: () => void }) {
+  // After a few seconds of waiting, explain why (a sleeping free server takes ~1 minute to wake).
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setSlow(true), 6000);
+    return () => clearTimeout(t);
+  }, []);
+  const code = error instanceof ApiError ? error.status : 0;
+  const problem = !error ? null
+    : code === 404 ? "The dashboard can't find the backend. On Vercel, check that BACKEND_URL is set to your Render address, then redeploy without the build cache."
+    : code === 502 || code === 503 || code === 504 || code === 0 ? "The backend isn't answering yet. If it's on a free plan it may still be waking up."
+    : `The backend returned an error (${code}).`;
   return (
-    <div className="grid min-h-dvh place-items-center">
-      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.3, delay: 0.15 }} className="flex flex-col items-center gap-4">
+    <div className="grid min-h-dvh place-items-center px-4">
+      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.3, delay: 0.15 }} className="flex max-w-sm flex-col items-center gap-4 text-center">
         <Logo size={36} />
-        <div className="h-0.5 w-20 overflow-hidden rounded-full bg-white/[0.08]">
-          <motion.div className="h-full w-1/2 rounded-full bg-white/50" animate={{ x: ["-100%", "200%"] }} transition={{ duration: 1.1, repeat: Infinity, ease: "easeInOut" }} />
-        </div>
+        {(!problem || retrying) && (
+          <div className="h-0.5 w-20 overflow-hidden rounded-full bg-white/[0.08]">
+            <motion.div className="h-full w-1/2 rounded-full bg-white/50" animate={{ x: ["-100%", "200%"] }} transition={{ duration: 1.1, repeat: Infinity, ease: "easeInOut" }} />
+          </div>
+        )}
+        {problem ? (
+          <>
+            <p className="text-sm text-white/70">{problem}</p>
+            <button onClick={onRetry} className="rounded-lg border border-white/15 px-4 py-2 text-sm text-white hover:bg-white/[0.06]">{retrying ? "Trying again…" : "Try again"}</button>
+          </>
+        ) : slow ? (
+          <p className="text-sm text-white/50">Connecting to the server… this can take up to a minute the first time.</p>
+        ) : null}
       </motion.div>
     </div>
   );

@@ -1,7 +1,14 @@
 import type { NextConfig } from "next";
 
 // Note: rewrites are resolved at build time, so set BACKEND_URL before `next build`.
-const BACKEND = process.env.BACKEND_URL || "http://localhost:8000";
+const BACKEND = (process.env.BACKEND_URL || "http://localhost:8000").trim().replace(/\/+$/, "");
+if (process.env.VERCEL && !process.env.BACKEND_URL) {
+  // Without it every /api call would go to localhost and the dashboard would just spin.
+  throw new Error("Set BACKEND_URL (your Render backend address, e.g. https://bizbot-xyz.onrender.com) in Vercel → Settings → Environment Variables, then redeploy.");
+}
+if (process.env.VERCEL && !/^https:\/\//.test(BACKEND)) {
+  throw new Error(`BACKEND_URL must start with https:// (got "${BACKEND}")`);
+}
 
 const nextConfig: NextConfig = {
   // The admin is a fully authenticated, client-rendered dashboard: every page
